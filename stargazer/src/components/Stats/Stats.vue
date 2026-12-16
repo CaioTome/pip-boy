@@ -1,5 +1,20 @@
 <template>
   <div>
+    <div v-if="progressionMode" class="row justify-end q-mb-xs">
+      <q-btn
+        flat
+        dense
+        no-caps
+        size="xs"
+        color="primary"
+        icon="mdi-trending-up"
+        :label="improveLabel"
+        class="pip-mono stat-improve-btn"
+        :class="{ 'stat-improve-btn--active': markedCount > 0 }"
+        @click="improveAttributes"
+      />
+    </div>
+
     <div class="row justify-evenly q-col-gutter-xs">
       <div v-for="key in statKeys" :key="key" class="col" style="min-width: 56px">
         <stat
@@ -12,20 +27,6 @@
           @update:marked="(m: boolean) => setProg(key, { marked: m })"
         />
       </div>
-    </div>
-
-    <div v-if="progressionMode" class="row justify-end q-mt-xs">
-      <q-btn
-        flat
-        dense
-        no-caps
-        size="sm"
-        color="primary"
-        icon="mdi-trending-up"
-        :label="$t('stats.improveAttributes')"
-        class="pip-mono"
-        @click="improveAttributes"
-      />
     </div>
   </div>
 </template>
@@ -71,6 +72,13 @@ export default defineComponent({
     const getProg = (key: StatKey): IStatProgress => {
       return props.progression?.[key] ?? { units: 0, marked: false };
     };
+
+    const markedCount = computed(() => STAT_KEYS.filter((k) => getProg(k).marked).length);
+    const improveLabel = computed(() =>
+      markedCount.value > 0
+        ? `${t('stats.improveAttributes')} (${markedCount.value})`
+        : t('stats.improveAttributes')
+    );
 
     const setProg = (key: StatKey, patch: Partial<IStatProgress>) => {
       const next: Partial<Record<StatKey, IStatProgress>> = { ...(props.progression || {}) };
@@ -132,6 +140,8 @@ export default defineComponent({
     return {
       statKeys: STAT_KEYS,
       progressionMode,
+      markedCount,
+      improveLabel,
       getProg,
       setProg,
       improveAttributes,
@@ -140,3 +150,15 @@ export default defineComponent({
   },
 });
 </script>
+
+<style lang="scss" scoped>
+.stat-improve-btn {
+  opacity: 0.6;
+  transition: opacity 0.15s ease;
+
+  &:hover,
+  &--active {
+    opacity: 1;
+  }
+}
+</style>

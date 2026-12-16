@@ -10,32 +10,33 @@
         @click="$emit('update:marked', !marked)"
       />
     </div>
-    <div class="row no-wrap items-stretch q-gutter-xs">
-      <q-input
-        class="col"
-        type="number"
-        :min="0"
-        :max="progressionMode ? undefined : 4"
-        v-model.number="data"
-        :label="label"
-        @update:modelValue="updateValue"
-        outlined
-        :input-style="{ color: 'var(--pip-phosphor)', fontSize: $q.screen.lt.sm ? '1.4em' : '2em' }"
-      />
-      <q-input
-        v-if="progressionMode"
-        class="stat-units-input"
-        type="number"
-        :min="0"
-        :max="9"
-        :model-value="units"
-        @update:modelValue="updateUnits"
-        outlined
-        dense
-        :input-style="{ color: 'var(--pip-phosphor)', fontSize: '1.1em', textAlign: 'center' }"
-        :aria-label="`${label} ${$t('stats.units')}`"
-      />
-    </div>
+    <q-input
+      class="stat-input"
+      :class="{ 'stat-input--progression': progressionMode }"
+      type="number"
+      :min="0"
+      :max="progressionMode ? undefined : 4"
+      v-model.number="data"
+      :label="label"
+      @update:modelValue="updateValue"
+      outlined
+      :input-style="{ color: 'var(--pip-phosphor)', fontSize: $q.screen.lt.sm ? '1.4em' : '2em' }"
+    >
+      <template v-if="progressionMode" #append>
+        <input
+          class="stat-unit-sub pip-mono"
+          type="number"
+          inputmode="numeric"
+          :min="0"
+          :max="9"
+          :value="units"
+          :title="`${label} — ${$t('stats.units')} (0–9)`"
+          :aria-label="`${label} ${$t('stats.units')}`"
+          @input="onUnitInput"
+          @click.stop
+        />
+      </template>
+    </q-input>
   </div>
 </template>
 
@@ -74,14 +75,18 @@ export default defineComponent({
     );
 
     const updateValue = () => ctx.emit('update:modelValue', Number(data.value) || 0);
-    const updateUnits = (val: string | number | null) => {
-      const n = Math.max(0, Math.min(9, Math.floor(Number(val) || 0)));
+    const onUnitInput = (ev: Event) => {
+      const target = ev.target as HTMLInputElement;
+      const raw = target.value.trim();
+      const lastDigit = raw.length > 0 ? Number(raw[raw.length - 1]) : 0;
+      const n = Math.max(0, Math.min(9, Number.isNaN(lastDigit) ? 0 : lastDigit));
+      target.value = String(n);
       ctx.emit('update:units', n);
     };
 
     return {
       updateValue,
-      updateUnits,
+      onUnitInput,
       data,
     };
   },
@@ -90,14 +95,14 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 .stat-mark-dot {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   border: 1.5px solid var(--pip-phosphor);
   background: transparent;
   padding: 0;
   cursor: pointer;
-  opacity: 0.55;
+  opacity: 0.45;
   transition: opacity 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
@@ -111,8 +116,56 @@ export default defineComponent({
   }
 }
 
-.stat-units-input {
-  width: 44px;
-  flex: 0 0 44px;
+.stat-input--progression {
+  :deep(input[type='number']::-webkit-outer-spin-button),
+  :deep(input[type='number']::-webkit-inner-spin-button) {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  :deep(input[type='number']) {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  :deep(.q-field__append) {
+    align-items: flex-end;
+    padding-left: 2px;
+    padding-bottom: 6px;
+  }
+}
+
+.stat-unit-sub {
+  width: 1.35em;
+  padding: 0 1px;
+  border: none;
+  border-bottom: 1px dotted transparent;
+  background: transparent;
+  color: var(--pip-phosphor);
+  opacity: 0.72;
+  font-size: 0.8rem;
+  line-height: 1.1;
+  text-align: center;
+  outline: none;
+  cursor: text;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  -moz-appearance: textfield;
+  appearance: textfield;
+
+  &:hover {
+    opacity: 1;
+    border-bottom-color: var(--pip-border);
+  }
+
+  &:focus {
+    opacity: 1;
+    border-bottom-color: var(--pip-phosphor);
+  }
 }
 </style>
