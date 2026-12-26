@@ -12,7 +12,13 @@
     </defs>
   </svg>
 
-  <router-view v-if="loaded" />
+  <MigrationNotice
+    v-if="!migrationAccepted"
+    app-name="Pip-Boy"
+    :crt="crtEnabled"
+    @confirm="migrationAccepted = true"
+  />
+  <router-view v-else-if="loaded" />
   <div v-else class="pip-boot-screen" :class="{ crt: crtEnabled }" v-on:click="skipIntro">
     <div class="column q-pa-xl text-h6 self-center text-primary" style="height: 100%; width: 100%">
       <div class="pip-mono q-mb-xs" v-for="(line, i) in msg" :key="i">
@@ -26,6 +32,7 @@ import { defineComponent, watch, ref, onMounted, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { AppLocale, isAppLocale } from './components/models';
+import MigrationNotice from './components/MigrationNotice.vue';
 import { applyRuntimeLocale } from './i18n';
 import { getCurrentStarforged } from './lib/dataforged';
 import { applyTheme, computePhosphorMatrix } from './lib/theme';
@@ -40,8 +47,10 @@ import { isSaving } from './lib/ui';
 
 export default defineComponent({
   name: 'App',
+  components: { MigrationNotice },
   setup() {
     const { t } = useI18n();
+    const migrationAccepted = ref(false);
     let skipIntro = () => {
       /* placeholder */
     };
@@ -147,6 +156,7 @@ export default defineComponent({
     );
 
     return {
+      migrationAccepted,
       skipIntro,
       loaded,
       msg,
